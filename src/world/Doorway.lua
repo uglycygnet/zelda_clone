@@ -15,99 +15,101 @@
     cogden@cs50.harvard.edu
 ]]
 
-Doorway = Class{}
+Doorway = {}
 
-function Doorway:init(direction, open, room)
-    self.direction = direction
-    self.open = open
-    self.room = room
+function Doorway_new(direction, open, room)
+    local instance = {}
+    Doorway_init(instance, direction, open, room)
+    return instance
+end
 
-    -- doorways will always be in the same place for this example, so we hard-code their locations
-    -- based on which direction in the room they're assigned
+function Doorway_init(doorway, direction, open, room)
+    doorway.direction = direction
+    doorway.open = open
+    doorway.room = room
+
     if direction == 'left' then
-        self.x = MAP_RENDER_OFFSET_X
-        self.y = MAP_RENDER_OFFSET_Y + (MAP_HEIGHT / 2) * TILE_SIZE - TILE_SIZE
-        self.height = 32
-        self.width = 16
+        doorway.x = MAP_RENDER_OFFSET_X
+        doorway.y = MAP_RENDER_OFFSET_Y + (MAP_HEIGHT / 2) * TILE_SIZE - TILE_SIZE
+        doorway.height = 32
+        doorway.width = 16
     elseif direction == 'right' then
-        self.x = MAP_RENDER_OFFSET_X + (MAP_WIDTH * TILE_SIZE) - TILE_SIZE
-        self.y = MAP_RENDER_OFFSET_Y + (MAP_HEIGHT / 2 * TILE_SIZE) - TILE_SIZE
-        self.height = 32
-        self.width = 16
+        doorway.x = MAP_RENDER_OFFSET_X + (MAP_WIDTH * TILE_SIZE) - TILE_SIZE
+        doorway.y = MAP_RENDER_OFFSET_Y + (MAP_HEIGHT / 2 * TILE_SIZE) - TILE_SIZE
+        doorway.height = 32
+        doorway.width = 16
     elseif direction == 'top' then
-        self.x = MAP_RENDER_OFFSET_X + (MAP_WIDTH / 2 * TILE_SIZE) - TILE_SIZE
-        self.y = MAP_RENDER_OFFSET_Y
-        self.height = 16
-        self.width = 32
+        doorway.x = MAP_RENDER_OFFSET_X + (MAP_WIDTH / 2 * TILE_SIZE) - TILE_SIZE
+        doorway.y = MAP_RENDER_OFFSET_Y
+        doorway.height = 16
+        doorway.width = 32
     else
-        self.x = MAP_RENDER_OFFSET_X + (MAP_WIDTH / 2 * TILE_SIZE) - TILE_SIZE
-        self.y = MAP_RENDER_OFFSET_Y + (MAP_HEIGHT * TILE_SIZE) - TILE_SIZE
-        self.height = 16
-        self.width = 32
+        doorway.x = MAP_RENDER_OFFSET_X + (MAP_WIDTH / 2 * TILE_SIZE) - TILE_SIZE
+        doorway.y = MAP_RENDER_OFFSET_Y + (MAP_HEIGHT * TILE_SIZE) - TILE_SIZE
+        doorway.height = 16
+        doorway.width = 32
     end
 end
 
-function Doorway:render(offsetX, offsetY)
+function Doorway_render(doorway, offsetX, offsetY)
     local texture = gTextures['tiles']
     local quads = gFrames['tiles']
 
-    -- used for shifting the doors when sliding rooms
-    self.x = self.x + offsetX
-    self.y = self.y + offsetY
+    doorway.x = doorway.x + offsetX
+    doorway.y = doorway.y + offsetY
 
     -- the doors are composite sprites, since the tiles are smaller than they are,
     -- so we have to draw four sprites together for each doorway
-    if self.direction == 'left' then
-        if self.open then
-            love.graphics.draw(texture, quads[181], self.x - TILE_SIZE, self.y)
-            love.graphics.draw(texture, quads[182], self.x, self.y)
-            love.graphics.draw(texture, quads[200], self.x - TILE_SIZE, self.y + TILE_SIZE)
-            love.graphics.draw(texture, quads[201], self.x, self.y + TILE_SIZE)
+    if doorway.direction == 'left' then
+        if doorway.open then
+            love.graphics.draw(texture, quads[181], doorway.x - TILE_SIZE, doorway.y)
+            love.graphics.draw(texture, quads[182], doorway.x, doorway.y)
+            love.graphics.draw(texture, quads[200], doorway.x - TILE_SIZE, doorway.y + TILE_SIZE)
+            love.graphics.draw(texture, quads[201], doorway.x, doorway.y + TILE_SIZE)
         else
-            love.graphics.draw(texture, quads[219], self.x - TILE_SIZE, self.y)
-            love.graphics.draw(texture, quads[220], self.x, self.y)
-            love.graphics.draw(texture, quads[238], self.x - TILE_SIZE, self.y + TILE_SIZE)
-            love.graphics.draw(texture, quads[239], self.x, self.y + TILE_SIZE)
+            love.graphics.draw(texture, quads[219], doorway.x - TILE_SIZE, doorway.y)
+            love.graphics.draw(texture, quads[220], doorway.x, doorway.y)
+            love.graphics.draw(texture, quads[238], doorway.x - TILE_SIZE, doorway.y + TILE_SIZE)
+            love.graphics.draw(texture, quads[239], doorway.x, doorway.y + TILE_SIZE)
         end
-    elseif self.direction == 'right' then
-        if self.open then
-            love.graphics.draw(texture, quads[172], self.x, self.y)
-            love.graphics.draw(texture, quads[173], self.x + TILE_SIZE, self.y)
-            love.graphics.draw(texture, quads[191], self.x, self.y + TILE_SIZE)
-            love.graphics.draw(texture, quads[192], self.x + TILE_SIZE, self.y + TILE_SIZE)
+    elseif doorway.direction == 'right' then
+        if doorway.open then
+            love.graphics.draw(texture, quads[172], doorway.x, doorway.y)
+            love.graphics.draw(texture, quads[173], doorway.x + TILE_SIZE, doorway.y)
+            love.graphics.draw(texture, quads[191], doorway.x, doorway.y + TILE_SIZE)
+            love.graphics.draw(texture, quads[192], doorway.x + TILE_SIZE, doorway.y + TILE_SIZE)
         else
-            love.graphics.draw(texture, quads[174], self.x, self.y)
-            love.graphics.draw(texture, quads[175], self.x + TILE_SIZE, self.y)
-            love.graphics.draw(texture, quads[193], self.x, self.y + TILE_SIZE)
-            love.graphics.draw(texture, quads[194], self.x + TILE_SIZE, self.y + TILE_SIZE)
+            love.graphics.draw(texture, quads[174], doorway.x, doorway.y)
+            love.graphics.draw(texture, quads[175], doorway.x + TILE_SIZE, doorway.y)
+            love.graphics.draw(texture, quads[193], doorway.x, doorway.y + TILE_SIZE)
+            love.graphics.draw(texture, quads[194], doorway.x + TILE_SIZE, doorway.y + TILE_SIZE)
         end
-    elseif self.direction == 'top' then
-        if self.open then
-            love.graphics.draw(texture, quads[98], self.x, self.y - TILE_SIZE)
-            love.graphics.draw(texture, quads[99], self.x + TILE_SIZE, self.y - TILE_SIZE)
-            love.graphics.draw(texture, quads[117], self.x, self.y)
-            love.graphics.draw(texture, quads[118], self.x + TILE_SIZE, self.y)
+    elseif doorway.direction == 'top' then
+        if doorway.open then
+            love.graphics.draw(texture, quads[98], doorway.x, doorway.y - TILE_SIZE)
+            love.graphics.draw(texture, quads[99], doorway.x + TILE_SIZE, doorway.y - TILE_SIZE)
+            love.graphics.draw(texture, quads[117], doorway.x, doorway.y)
+            love.graphics.draw(texture, quads[118], doorway.x + TILE_SIZE, doorway.y)
         else
-            love.graphics.draw(texture, quads[134], self.x, self.y - TILE_SIZE)
-            love.graphics.draw(texture, quads[135], self.x + TILE_SIZE, self.y - TILE_SIZE)
-            love.graphics.draw(texture, quads[153], self.x, self.y)
-            love.graphics.draw(texture, quads[154], self.x + TILE_SIZE, self.y)
+            love.graphics.draw(texture, quads[134], doorway.x, doorway.y - TILE_SIZE)
+            love.graphics.draw(texture, quads[135], doorway.x + TILE_SIZE, doorway.y - TILE_SIZE)
+            love.graphics.draw(texture, quads[153], doorway.x, doorway.y)
+            love.graphics.draw(texture, quads[154], doorway.x + TILE_SIZE, doorway.y)
         end
     else
-        if self.open then
-            love.graphics.draw(texture, quads[141], self.x, self.y)
-            love.graphics.draw(texture, quads[142], self.x + TILE_SIZE, self.y)
-            love.graphics.draw(texture, quads[160], self.x, self.y + TILE_SIZE)
-            love.graphics.draw(texture, quads[161], self.x + TILE_SIZE, self.y + TILE_SIZE)
+        if doorway.open then
+            love.graphics.draw(texture, quads[141], doorway.x, doorway.y)
+            love.graphics.draw(texture, quads[142], doorway.x + TILE_SIZE, doorway.y)
+            love.graphics.draw(texture, quads[160], doorway.x, doorway.y + TILE_SIZE)
+            love.graphics.draw(texture, quads[161], doorway.x + TILE_SIZE, doorway.y + TILE_SIZE)
         else
-            love.graphics.draw(texture, quads[216], self.x, self.y)
-            love.graphics.draw(texture, quads[217], self.x + TILE_SIZE, self.y)
-            love.graphics.draw(texture, quads[235], self.x, self.y + TILE_SIZE)
-            love.graphics.draw(texture, quads[236], self.x + TILE_SIZE, self.y + TILE_SIZE)
+            love.graphics.draw(texture, quads[216], doorway.x, doorway.y)
+            love.graphics.draw(texture, quads[217], doorway.x + TILE_SIZE, doorway.y)
+            love.graphics.draw(texture, quads[235], doorway.x, doorway.y + TILE_SIZE)
+            love.graphics.draw(texture, quads[236], doorway.x + TILE_SIZE, doorway.y + TILE_SIZE)
         end
     end
 
-    -- revert to original positions
-    self.x = self.x - offsetX
-    self.y = self.y - offsetY
+    doorway.x = doorway.x - offsetX
+    doorway.y = doorway.y - offsetY
 end

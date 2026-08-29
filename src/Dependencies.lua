@@ -13,9 +13,6 @@
 -- LIBRARY REQUIRES (Third-party and custom utility libraries)
 -- =============================================================================
 
--- Object-oriented programming library for creating classes and inheritance
-Class = require 'lib.class'
-
 -- Event/messaging system for dispatching and listening to game events
 Event = require 'lib.knife.event'
 

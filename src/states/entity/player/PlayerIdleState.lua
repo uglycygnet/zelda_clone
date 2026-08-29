@@ -11,17 +11,27 @@
     cogden@cs50.harvard.edu
 ]]
 
-PlayerIdleState = Class{__includes = EntityIdleState}
+PlayerIdleState = {}
+
+function PlayerIdleState_new(entity)
+    local instance = {}
+    instance.enter = PlayerIdleState_enter
+    instance.exit = BaseState_exit
+    instance.update = PlayerIdleState_update
+    instance.render = EntityIdleState_render
+    instance.processAI = BaseState_update
+    EntityIdleState_init(instance, entity)
+    return instance
+end
 
 --[[
     ENTER(PARAMS)
     Called when entering the idle state. Sets up rendering offsets for the player sprite.
 ]]
-function PlayerIdleState:enter(params)
-    
+function PlayerIdleState_enter(state, params)
     -- Set rendering offset for spaced character sprite (negated in render function)
-    self.entity.offsetY = 5
-    self.entity.offsetX = 0
+    state.entity.offsetY = 5
+    state.entity.offsetX = 0
 end
 
 --[[
@@ -29,15 +39,15 @@ end
     Checks for player input each frame. Transitions to walk state if any direction key
     is pressed, or to swing-sword state if spacebar is pressed.
 ]]
-function PlayerIdleState:update(dt)
+function PlayerIdleState_update(state, dt)
     -- Check for movement input
     if love.keyboard.isDown('left') or love.keyboard.isDown('right') or
        love.keyboard.isDown('up') or love.keyboard.isDown('down') then
-        self.entity:changeState('walk')
+        Entity_changeState(state.entity, 'walk')
     end
 
     -- Check for sword swing input
     if love.keyboard.wasPressed('space') then
-        self.entity:changeState('swing-sword')
+        Entity_changeState(state.entity, 'swing-sword')
     end
 end

@@ -12,7 +12,13 @@
     cogden@cs50.harvard.edu
 ]]
 
-Entity = Class{}
+Entity = {}
+
+function Entity_new(def)
+    local instance = {}
+    Entity_init(instance, def)
+    return instance
+end
 
 --[[
     INIT(DEF)
@@ -26,37 +32,36 @@ Entity = Class{}
         def.walkSpeed - Movement speed in pixels per second
         def.health - Starting health points
 ]]
-function Entity:init(def)
-
+function Entity_init(entity, def)
     -- In top-down games, there are four directions instead of two (left, right, up, down)
-    self.direction = 'down'
+    entity.direction = 'down'
 
     -- Load all animation definitions for this entity
-    self.animations = self:createAnimations(def.animations)
+    entity.animations = Entity_createAnimations(entity, def.animations)
 
     -- Entity position and collision dimensions
-    self.x = def.x
-    self.y = def.y
-    self.width = def.width
-    self.height = def.height
+    entity.x = def.x
+    entity.y = def.y
+    entity.width = def.width
+    entity.height = def.height
 
     -- Drawing offsets to adjust sprite positioning for visual centering
-    self.offsetX = def.offsetX or 0
-    self.offsetY = def.offsetY or 0
+    entity.offsetX = def.offsetX or 0
+    entity.offsetY = def.offsetY or 0
 
-    self.walkSpeed = def.walkSpeed  -- Movement speed during walk states
-    self.health = def.health        -- Current health points
+    entity.walkSpeed = def.walkSpeed
+    entity.health = def.health
 
     -- Invulnerability state (flashing) when entity takes damage
-    self.invulnerable = false
-    self.invulnerableDuration = 0       -- Total invulnerability duration requested
-    self.invulnerableTimer = 0          -- Time elapsed in current invulnerability period
+    entity.invulnerable = false
+    entity.invulnerableDuration = 0
+    entity.invulnerableTimer = 0
 
     -- Timer for controlling transparency flashing when invulnerable
-    self.flashTimer = 0
+    entity.flashTimer = 0
 
     -- Whether this entity is dead (used for cleanup)
-    self.dead = false
+    entity.dead = false
 end
 
 --[[
@@ -64,11 +69,11 @@ end
     Converts animation definitions (from entity_defs) into Animation objects.
     Returns a table of Animation instances keyed by animation name.
 ]]
-function Entity:createAnimations(animations)
+function Entity_createAnimations(entity, animations)
     local animationsReturned = {}
 
     for k, animationDef in pairs(animations) do
-        animationsReturned[k] = Animation {
+        animationsReturned[k] = Animation_new {
             texture = animationDef.texture or 'entities',
             frames = animationDef.frames,
             interval = animationDef.interval,
@@ -85,9 +90,9 @@ end
     Returns true if this entity's collision box overlaps with the target's collision box.
     Uses standard AABB algorithm: no collision if separated on any axis.
 ]]
-function Entity:collides(target)
-    return not (self.x + self.width < target.x or self.x > target.x + target.width or
-                self.y + self.height < target.y or self.y > target.y + target.height)
+function Entity_collides(entity, target)
+    return not (entity.x + entity.width < target.x or entity.x > target.x + target.width or
+                entity.y + entity.height < target.y or entity.y > target.y + target.height)
 end
 
 --[[
@@ -95,8 +100,8 @@ end
     Reduces entity health by the specified amount.
     If health reaches 0 or below, the entity should be removed or transition to dead state.
 ]]
-function Entity:damage(dmg)
-    self.health = self.health - dmg
+function Entity_damage(entity, dmg)
+    entity.health = entity.health - dmg
 end
 
 --[[
@@ -104,9 +109,9 @@ end
     Makes the entity invulnerable for the specified duration (in seconds).
     During invulnerability, the entity will flash on screen to indicate the state.
 ]]
-function Entity:goInvulnerable(duration)
-    self.invulnerable = true
-    self.invulnerableDuration = duration
+function Entity_goInvulnerable(entity, duration)
+    entity.invulnerable = true
+    entity.invulnerableDuration = duration
 end
 
 --[[
@@ -114,8 +119,8 @@ end
     Changes the entity's current state through its state machine.
     Delegates to the entity's stateMachine to perform the state change.
 ]]
-function Entity:changeState(name)
-    self.stateMachine:change(name)
+function Entity_changeState(entity, name)
+    StateMachine_change(entity.stateMachine, name)
 end
 
 --[[
@@ -123,8 +128,8 @@ end
     Changes which animation is currently playing.
     The animation name should correspond to a key in self.animations.
 ]]
-function Entity:changeAnimation(name)
-    self.currentAnimation = self.animations[name]
+function Entity_changeAnimation(entity, name)
+    entity.currentAnimation = entity.animations[name]
 end
 
 --[[
@@ -133,27 +138,27 @@ end
     delegates state-specific updates to the state machine, and updates the current animation.
     Should be called once per frame.
 ]]
-function Entity:update(dt)
+function Entity_update(entity, dt)
     -- Handle invulnerability timer
-    if self.invulnerable then
-        self.flashTimer = self.flashTimer + dt
-        self.invulnerableTimer = self.invulnerableTimer + dt
+    if entity.invulnerable then
+        entity.flashTimer = entity.flashTimer + dt
+        entity.invulnerableTimer = entity.invulnerableTimer + dt
 
         -- Check if invulnerability period has ended
-        if self.invulnerableTimer > self.invulnerableDuration then
-            self.invulnerable = false
-            self.invulnerableTimer = 0
-            self.invulnerableDuration = 0
-            self.flashTimer = 0
+        if entity.invulnerableTimer > entity.invulnerableDuration then
+            entity.invulnerable = false
+            entity.invulnerableTimer = 0
+            entity.invulnerableDuration = 0
+            entity.flashTimer = 0
         end
     end
 
     -- Update the current state (handles movement, input, AI, etc.)
-    self.stateMachine:update(dt)
+    StateMachine_update(entity.stateMachine, dt)
 
     -- Update current animation frames
-    if self.currentAnimation then
-        self.currentAnimation:update(dt)
+    if entity.currentAnimation then
+        Animation_update(entity.currentAnimation, dt)
     end
 end
 
@@ -163,8 +168,8 @@ end
     Delegates to the current state's processAI method. Player entities can override
     this to ignore AI processing, while enemies use it for autonomous behavior.
 ]]
-function Entity:processAI(params, dt)
-    self.stateMachine:processAI(params, dt)
+function Entity_processAI(entity, params, dt)
+    StateMachine_processAI(entity.stateMachine, params, dt)
 end
 
 --[[
@@ -173,18 +178,16 @@ end
     when invulnerable by setting transparency every 0.06 seconds.
     Offsets are used when rendering adjacent rooms during screen transitions.
 ]]
-function Entity:render(adjacentOffsetX, adjacentOffsetY)
-    
+function Entity_render(entity, adjacentOffsetX, adjacentOffsetY)
     -- Draw sprite slightly transparent if invulnerable, toggling every 0.06 seconds for flashing effect
-    if self.invulnerable and self.flashTimer > 0.06 then
-        self.flashTimer = 0
+    if entity.invulnerable and entity.flashTimer > 0.06 then
+        entity.flashTimer = 0
         love.graphics.setColor(1, 1, 1, 64/255)
     end
 
     -- Temporarily offset position for rendering adjacent rooms
-    self.x, self.y = self.x + (adjacentOffsetX or 0), self.y + (adjacentOffsetY or 0)
-    self.stateMachine:render()
-    -- Reset color and position
+    entity.x, entity.y = entity.x + (adjacentOffsetX or 0), entity.y + (adjacentOffsetY or 0)
+    StateMachine_render(entity.stateMachine)
     love.graphics.setColor(1, 1, 1, 1)
-    self.x, self.y = self.x - (adjacentOffsetX or 0), self.y - (adjacentOffsetY or 0)
+    entity.x, entity.y = entity.x - (adjacentOffsetX or 0), entity.y - (adjacentOffsetY or 0)
 end

@@ -12,19 +12,29 @@
     cogden@cs50.harvard.edu
 ]]
 
-BaseState = Class{}
+BaseState = {}
+
+function BaseState_new()
+    local instance = {}
+    instance.enter = BaseState_enter
+    instance.exit = BaseState_exit
+    instance.update = BaseState_update
+    instance.render = BaseState_render
+    BaseState_init(instance)
+    return instance
+end
 
 --[[ INIT() - Called when state is instantiated ]]
-function BaseState:init() end
+function BaseState_init(state) end
 
 --[[ ENTER() - Called when transitioning INTO this state ]]
-function BaseState:enter() end
+function BaseState_enter(state, params) end
 
 --[[ EXIT() - Called when transitioning OUT OF this state ]]
-function BaseState:exit() end
+function BaseState_exit(state) end
 
 --[[ UPDATE(DT) - Called every frame to update state logic ]]
-function BaseState:update(dt) end
+function BaseState_update(state, dt) end
 
 --[[ RENDER() - Called every frame to draw the state ]]
-function BaseState:render() end
+function BaseState_render(state) end

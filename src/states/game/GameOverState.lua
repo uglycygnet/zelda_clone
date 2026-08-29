@@ -10,16 +10,26 @@
     cogden@cs50.harvard.edu
 ]]
 
-GameOverState = Class{__includes = BaseState}
+GameOverState = {}
+
+function GameOverState_new()
+    local instance = {}
+    instance.enter = BaseState_enter
+    instance.exit = BaseState_exit
+    instance.update = GameOverState_update
+    instance.render = GameOverState_render
+    BaseState_init(instance)
+    return instance
+end
 
 --[[
     UPDATE(DT)
     Handles input for returning to the start screen or quitting the game.
 ]]
-function GameOverState:update(dt)
+function GameOverState_update(state, dt)
     -- Return to start state when Enter is pressed
     if love.keyboard.wasPressed('enter') or love.keyboard.wasPressed('return') then
-        gStateMachine:change('start')
+        StateMachine_change(gStateMachine, 'start')
     end
 
     -- Quit the game when Escape is pressed
@@ -32,7 +42,7 @@ end
     RENDER()
     Displays the game over screen with title and instructions.
 ]]
-function GameOverState:render()
+function GameOverState_render(state)
     -- Draw title in large Zelda font
     love.graphics.setFont(gFonts['zelda'])
     love.graphics.setColor(175/255, 53/255, 42/255, 1)  -- Zelda red color

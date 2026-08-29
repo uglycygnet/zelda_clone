@@ -11,57 +11,59 @@
     cogden@cs50.harvard.edu
 ]]
 
-PlayerSwingSwordState = Class{__includes = BaseState}
+PlayerSwingSwordState = {}
+
+function PlayerSwingSwordState_new(player, dungeon)
+    local instance = {}
+    instance.enter = PlayerSwingSwordState_enter
+    instance.exit = BaseState_exit
+    instance.update = PlayerSwingSwordState_update
+    instance.render = PlayerSwingSwordState_render
+    instance.processAI = BaseState_update
+    BaseState_init(instance)
+    PlayerSwingSwordState_init(instance, player, dungeon)
+    return instance
+end
 
 --[[
     INIT(PLAYER, DUNGEON)
     Initializes the sword swing state. Creates a hitbox based on the player's current
     direction and position. The hitbox extends outward from the player in the attack direction.
 ]]
-function PlayerSwingSwordState:init(player, dungeon)
-    self.player = player
-    self.dungeon = dungeon
+function PlayerSwingSwordState_init(state, player, dungeon)
+    state.player = player
+    state.dungeon = dungeon
 
-    -- Rendering offset for spaced character sprite
-    self.player.offsetY = 5
-    self.player.offsetX = 8  -- Offset to align sword sprite
+    state.player.offsetY = 5
+    state.player.offsetX = 8
 
-    -- Create hitbox based on player direction and position
-    local direction = self.player.direction
+    local direction = state.player.direction
     local hitboxX, hitboxY, hitboxWidth, hitboxHeight
 
-    -- Determine hitbox position and size based on attack direction
     if direction == 'left' then
-        -- Sword extends to the left of player
         hitboxWidth = 8
         hitboxHeight = 16
-        hitboxX = self.player.x - hitboxWidth
-        hitboxY = self.player.y + 2
+        hitboxX = state.player.x - hitboxWidth
+        hitboxY = state.player.y + 2
     elseif direction == 'right' then
-        -- Sword extends to the right of player
         hitboxWidth = 8
         hitboxHeight = 16
-        hitboxX = self.player.x + self.player.width
-        hitboxY = self.player.y + 2
+        hitboxX = state.player.x + state.player.width
+        hitboxY = state.player.y + 2
     elseif direction == 'up' then
-        -- Sword extends upward from player
         hitboxWidth = 16
         hitboxHeight = 8
-        hitboxX = self.player.x
-        hitboxY = self.player.y - hitboxHeight
-    else  -- down
-        -- Sword extends downward from player
+        hitboxX = state.player.x
+        hitboxY = state.player.y - hitboxHeight
+    else
         hitboxWidth = 16
         hitboxHeight = 8
-        hitboxX = self.player.x
-        hitboxY = self.player.y + self.player.height
+        hitboxX = state.player.x
+        hitboxY = state.player.y + state.player.height
     end
 
-    -- Create the sword hitbox (only active during this swing)
-    self.swordHitbox = Hitbox(hitboxX, hitboxY, hitboxWidth, hitboxHeight)
-
-    -- Load sword animation based on player direction
-    self.player:changeAnimation('sword-' .. self.player.direction)
+    state.swordHitbox = Hitbox_new(hitboxX, hitboxY, hitboxWidth, hitboxHeight)
+    Entity_changeAnimation(state.player, 'sword-' .. state.player.direction)
 end
 
 --[[
@@ -69,13 +71,13 @@ end
     Called when entering the sword swing state.
     Restarts sword sound and resets animation.
 ]]
-function PlayerSwingSwordState:enter(params)
+function PlayerSwingSwordState_enter(state, params)
     -- Restart sword swing sound for rapid swinging effect
     gSounds['sword']:stop()
     gSounds['sword']:play()
 
     -- Restart animation from the beginning
-    self.player.currentAnimation:refresh()
+    Animation_refresh(state.player.currentAnimation)
 end
 
 --[[
@@ -84,27 +86,24 @@ end
     Exits the state when the animation completes. Allows rapid swinging
     if spacebar is pressed during the swing.
 ]]
-function PlayerSwingSwordState:update(dt)
-    
+function PlayerSwingSwordState_update(state, dt)
     -- Check if sword hitbox collides with any enemy in the room
-    for k, entity in pairs(self.dungeon.currentRoom.entities) do
-        if entity:collides(self.swordHitbox) then
-            -- Deal damage to enemy
-            entity:damage(1)
-            -- Play hit sound
+    for k, entity in pairs(state.dungeon.currentRoom.entities) do
+        if Entity_collides(entity, state.swordHitbox) then
+            Entity_damage(entity, 1)
             gSounds['hit-enemy']:play()
         end
     end
 
     -- If animation has completed one full cycle, return to idle
-    if self.player.currentAnimation.timesPlayed > 0 then
-        self.player.currentAnimation.timesPlayed = 0
-        self.player:changeState('idle')
+    if state.player.currentAnimation.timesPlayed > 0 then
+        state.player.currentAnimation.timesPlayed = 0
+        Entity_changeState(state.player, 'idle')
     end
 
     -- Allow rapid sword swinging by pressing spacebar again
     if love.keyboard.wasPressed('space') then
-        self.player:changeState('swing-sword')
+        Entity_changeState(state.player, 'swing-sword')
     end
 end
 
@@ -112,10 +111,10 @@ end
     RENDER()
     Renders the player with the sword swing animation.
 ]]
-function PlayerSwingSwordState:render()
-    local anim = self.player.currentAnimation
-    love.graphics.draw(gTextures[anim.texture], gFrames[anim.texture][anim:getCurrentFrame()],
-        math.floor(self.player.x - self.player.offsetX), math.floor(self.player.y - self.player.offsetY))
+function PlayerSwingSwordState_render(state)
+    local anim = state.player.currentAnimation
+    love.graphics.draw(gTextures[anim.texture], gFrames[anim.texture][Animation_getCurrentFrame(anim)],
+        math.floor(state.player.x - state.player.offsetX), math.floor(state.player.y - state.player.offsetY))
 
     -- Debug rendering code (commented out) - shows collision boxes
     -- Uncomment to visualize player collision box and sword hitbox

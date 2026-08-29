@@ -11,45 +11,40 @@
     cogden@cs50.harvard.edu
 ]]
 
-GameObject = Class{}
+GameObject = {}
+
+function GameObject_new(def, x, y)
+    local instance = {}
+    GameObject_init(instance, def, x, y)
+    return instance
+end
 
 --[[
     INIT(DEF, X, Y)
     Initializes a game object with type, texture, state machine, and position.
-    
-    Parameters:
-        def.type - String identifier for object type (e.g., 'switch', 'pot')
-        def.texture - Name of texture from gTextures
-        def.frame - Default frame to display (optional)
-        def.solid - Whether object blocks movement (boolean)
-        def.defaultState - Initial state name (e.g., 'unpressed')
-        def.states - Table of state definitions with frame numbers
-        def.width, def.height - Object dimensions
-        x, y - Position in the game world
 ]]
-function GameObject:init(def, x, y)
-    
+function GameObject_init(gameObject, def, x, y)
     -- String identifier for this object type
-    self.type = def.type
+    gameObject.type = def.type
 
-    self.texture = def.texture
-    self.frame = def.frame or 1
+    gameObject.texture = def.texture
+    gameObject.frame = def.frame or 1
 
     -- Whether this object acts as a solid obstacle or not
-    self.solid = def.solid
+    gameObject.solid = def.solid
 
-    self.defaultState = def.defaultState
-    self.state = self.defaultState        -- Current state of the object
-    self.states = def.states              -- Table of possible states
+    gameObject.defaultState = def.defaultState
+    gameObject.state = gameObject.defaultState
+    gameObject.states = def.states
 
     -- Object position and collision dimensions
-    self.x = x
-    self.y = y
-    self.width = def.width
-    self.height = def.height
+    gameObject.x = x
+    gameObject.y = y
+    gameObject.width = def.width
+    gameObject.height = def.height
 
     -- Default empty collision callback; can be overridden for specific behavior
-    self.onCollide = function() end
+    gameObject.onCollide = function() end
 end
 
 --[[
@@ -57,8 +52,7 @@ end
     Updates the game object each frame.
     Currently empty but can be overridden in subclasses for animation or logic.
 ]]
-function GameObject:update(dt)
-
+function GameObject_update(gameObject, dt)
 end
 
 --[[
@@ -66,7 +60,7 @@ end
     Renders the game object's current frame based on its current state.
     Offsets are used for rendering adjacent rooms during screen transitions.
 ]]
-function GameObject:render(adjacentOffsetX, adjacentOffsetY)
-    love.graphics.draw(gTextures[self.texture], gFrames[self.texture][self.states[self.state].frame or self.frame],
-        self.x + adjacentOffsetX, self.y + adjacentOffsetY)
+function GameObject_render(gameObject, adjacentOffsetX, adjacentOffsetY)
+    love.graphics.draw(gTextures[gameObject.texture], gFrames[gameObject.texture][gameObject.states[gameObject.state].frame or gameObject.frame],
+        gameObject.x + (adjacentOffsetX or 0), gameObject.y + (adjacentOffsetY or 0))
 end

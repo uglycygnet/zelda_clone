@@ -11,7 +11,16 @@
     cogden@cs50.harvard.edu
 ]]
 
-Hitbox = Class{}
+Hitbox = {}
+
+function Hitbox_new(x, y, width, height)
+    local instance = {}
+    instance.x = x
+    instance.y = y
+    instance.width = width
+    instance.height = height
+    return instance
+end
 
 --[[
     INIT(X, Y, WIDTH, HEIGHT)
@@ -21,9 +30,9 @@ Hitbox = Class{}
         x, y - Top-left corner position
         width, height - Dimensions of the hitbox
 ]]
-function Hitbox:init(x, y, width, height)
-    self.x = x              -- X position of the hitbox
-    self.y = y              -- Y position of the hitbox
-    self.width = width      -- Width of the hitbox
-    self.height = height    -- Height of the hitbox
+function Hitbox_init(hitbox, x, y, width, height)
+    hitbox.x = x              -- X position of the hitbox
+    hitbox.y = y              -- Y position of the hitbox
+    hitbox.width = width      -- Width of the hitbox
+    hitbox.height = height    -- Height of the hitbox
 end

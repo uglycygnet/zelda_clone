@@ -6,111 +6,105 @@
     cogden@cs50.harvard.edu
 ]]
 
-Dungeon = Class{}
+Dungeon = {}
 
-function Dungeon:init(player, rooms, startX, startY)
-    self.player = player
+function Dungeon_new(player, rooms, startX, startY)
+    local instance = {}
+    Dungeon_init(instance, player, rooms, startX, startY)
+    return instance
+end
+
+function Dungeon_init(dungeon, player, rooms, startX, startY)
+    dungeon.player = player
 
     -- container we could use to store rooms in a static dungeon, but unused here
-    self.rooms = rooms or {}
+    dungeon.rooms = rooms or {}
 
     -- current room we're operating in
-    self.currentRoom = rooms[startY][startX]
+    dungeon.currentRoom = rooms[startY][startX]
 
     -- room we're moving camera to during a shift; becomes active room afterwards
-    self.nextRoom = nil
+    dungeon.nextRoom = nil
 
     -- love.graphics.translate values, only when shifting screens and reset to 0 afterwards
-    self.cameraX = 0
-    self.cameraY = 0
-    self.shifting = false
+    dungeon.cameraX = 0
+    dungeon.cameraY = 0
+    dungeon.shifting = false
 
     -- trigger camera translation and adjustment of rooms whenever the player triggers a shift
     -- via a doorway collision, triggered in PlayerWalkState
     Event.on('shift-left', function()
-        self:beginShifting(-VIRTUAL_WIDTH, 0)
+        Dungeon_beginShifting(dungeon, -VIRTUAL_WIDTH, 0)
     end)
 
     Event.on('shift-right', function()
-        self:beginShifting(VIRTUAL_WIDTH, 0)
+        Dungeon_beginShifting(dungeon, VIRTUAL_WIDTH, 0)
     end)
 
     Event.on('shift-up', function()
-        self:beginShifting(0, -VIRTUAL_HEIGHT)
+        Dungeon_beginShifting(dungeon, 0, -VIRTUAL_HEIGHT)
     end)
 
     Event.on('shift-down', function()
-        self:beginShifting(0, VIRTUAL_HEIGHT)
+        Dungeon_beginShifting(dungeon, 0, VIRTUAL_HEIGHT)
     end)
 end
 
 --[[
     Prepares for the camera shifting process, kicking off a tween of the camera position.
 ]]
-function Dungeon:beginShifting(shiftX, shiftY)
-
+function Dungeon_beginShifting(dungeon, shiftX, shiftY)
     -- commence shifting and load room we're transitioning to
-    self.shifting = true
-    
-    local nextRoomX = self.currentRoom.x + (shiftX > 0 and 1 or (shiftX < 0 and -1 or 0))
-    local nextRoomY = self.currentRoom.y + (shiftY > 0 and 1 or (shiftY < 0 and -1 or 0))
-    self.nextRoom = self.rooms[nextRoomY] and self.rooms[nextRoomY][nextRoomX]
+    dungeon.shifting = true
 
-    -- start all doors in next room as open until we get in
-    for k, doorway in pairs(self.nextRoom.doorways) do
+    local nextRoomX = dungeon.currentRoom.x + (shiftX > 0 and 1 or (shiftX < 0 and -1 or 0))
+    local nextRoomY = dungeon.currentRoom.y + (shiftY > 0 and 1 or (shiftY < 0 and -1 or 0))
+    dungeon.nextRoom = dungeon.rooms[nextRoomY] and dungeon.rooms[nextRoomY][nextRoomX]
+
+    for k, doorway in pairs(dungeon.nextRoom.doorways) do
         doorway.open = true
     end
 
-    -- offset set depending on which direction we generate the room
-    self.nextRoom.adjacentOffsetX = shiftX
-    self.nextRoom.adjacentOffsetY = shiftY
+    dungeon.nextRoom.adjacentOffsetX = shiftX
+    dungeon.nextRoom.adjacentOffsetY = shiftY
 
-    -- tween the player position so they move through the doorway
-    local playerX, playerY = self.player.x, self.player.y
+    local playerX, playerY = dungeon.player.x, dungeon.player.y
 
-    -- figure out where player's X or Y should end up in the next room off screen
     if shiftX > 0 then
         playerX = VIRTUAL_WIDTH + (MAP_RENDER_OFFSET_X + TILE_SIZE)
     elseif shiftX < 0 then
-        playerX = -VIRTUAL_WIDTH + (MAP_RENDER_OFFSET_X + (MAP_WIDTH * TILE_SIZE) - TILE_SIZE - self.player.width)
+        playerX = -VIRTUAL_WIDTH + (MAP_RENDER_OFFSET_X + (MAP_WIDTH * TILE_SIZE) - TILE_SIZE - dungeon.player.width)
     elseif shiftY > 0 then
-        playerY = VIRTUAL_HEIGHT + (MAP_RENDER_OFFSET_Y + self.player.height / 2)
+        playerY = VIRTUAL_HEIGHT + (MAP_RENDER_OFFSET_Y + dungeon.player.height / 2)
     else
-        playerY = -VIRTUAL_HEIGHT + MAP_RENDER_OFFSET_Y + (MAP_HEIGHT * TILE_SIZE) - TILE_SIZE - self.player.height
+        playerY = -VIRTUAL_HEIGHT + MAP_RENDER_OFFSET_Y + (MAP_HEIGHT * TILE_SIZE) - TILE_SIZE - dungeon.player.height
     end
 
-    -- tween the camera in whichever direction the new room is in, as well as the player to be
-    -- at the opposite door in the next room, walking through the wall (which is stenciled)
     Timer.tween(1, {
-        [self] = {cameraX = shiftX, cameraY = shiftY},
-        [self.player] = {x = playerX, y = playerY}
+        [dungeon] = {cameraX = shiftX, cameraY = shiftY},
+        [dungeon.player] = {x = playerX, y = playerY}
     }):finish(function()
+        Dungeon_finishShifting(dungeon)
 
-        -- set everything back to 0, with next room now the current room
-        self:finishShifting()
-
-        -- reset player to the correct location in this room, negating off-screen offsets
         if shiftX < 0 then
-            self.player.x = MAP_RENDER_OFFSET_X + (MAP_WIDTH * TILE_SIZE) - TILE_SIZE - self.player.width
-            self.player.direction = 'left'
+            dungeon.player.x = MAP_RENDER_OFFSET_X + (MAP_WIDTH * TILE_SIZE) - TILE_SIZE - dungeon.player.width
+            dungeon.player.direction = 'left'
         elseif shiftX > 0 then
-            self.player.x = MAP_RENDER_OFFSET_X + TILE_SIZE
-            self.player.direction = 'right'
+            dungeon.player.x = MAP_RENDER_OFFSET_X + TILE_SIZE
+            dungeon.player.direction = 'right'
         elseif shiftY < 0 then
-            self.player.y = MAP_RENDER_OFFSET_Y + (MAP_HEIGHT * TILE_SIZE) - TILE_SIZE - self.player.height
-            self.player.direction = 'up'
+            dungeon.player.y = MAP_RENDER_OFFSET_Y + (MAP_HEIGHT * TILE_SIZE) - TILE_SIZE - dungeon.player.height
+            dungeon.player.direction = 'up'
         else
-            self.player.y = MAP_RENDER_OFFSET_Y + self.player.height / 2
-            self.player.direction = 'down'
+            dungeon.player.y = MAP_RENDER_OFFSET_Y + dungeon.player.height / 2
+            dungeon.player.direction = 'down'
         end
 
-        -- close all doors in the current room
-        for k, doorway in pairs(self.currentRoom.doorways) do
+        for k, doorway in pairs(dungeon.currentRoom.doorways) do
             doorway.open = false
         end
 
-        -- reset any switches in the room
-        for k, object in pairs(self.currentRoom.objects) do
+        for k, object in pairs(dungeon.currentRoom.objects) do
             if object.type == 'switch' then
                 object.state = 'unpressed'
             end
@@ -124,44 +118,37 @@ end
     Resets a few variables needed to perform a camera shift and swaps the next and
     current room.
 ]]
-function Dungeon:finishShifting()
-
+function Dungeon_finishShifting(dungeon)
     -- reset camera and deactivate shifting to avoid translation
-    self.cameraX = 0
-    self.cameraY = 0
-    self.shifting = false
+    dungeon.cameraX = 0
+    dungeon.cameraY = 0
+    dungeon.shifting = false
 
-    -- point to transitioned room as the new active room, pointing to an empty room next
-    self.currentRoom = self.nextRoom
-    self.nextRoom = nil
+    dungeon.currentRoom = dungeon.nextRoom
+    dungeon.nextRoom = nil
 
-    -- this room (previously the off-screen room) should now be in the center, not offset
-    self.currentRoom.adjacentOffsetX = 0
-    self.currentRoom.adjacentOffsetY = 0 
+    dungeon.currentRoom.adjacentOffsetX = 0
+    dungeon.currentRoom.adjacentOffsetY = 0
 end
 
-function Dungeon:update(dt)
-    
+function Dungeon_update(dungeon, dt)
     -- pause updating if we're in the middle of shifting
-    if not self.shifting then    
-        self.currentRoom:update(dt)
+    if not dungeon.shifting then
+        Room_update(dungeon.currentRoom, dt)
     else
-        
-        -- still update the player animation if we're shifting rooms
-        self.player.currentAnimation:update(dt)
+        Animation_update(dungeon.player.currentAnimation, dt)
     end
 end
 
-function Dungeon:render()
-    
+function Dungeon_render(dungeon)
     -- translate the camera if we're actively shifting
-    if self.shifting then
-        love.graphics.translate(-math.floor(self.cameraX), -math.floor(self.cameraY))
+    if dungeon.shifting then
+        love.graphics.translate(-math.floor(dungeon.cameraX), -math.floor(dungeon.cameraY))
     end
 
-    self.currentRoom:render()
-    
-    if self.nextRoom then
-        self.nextRoom:render()
+    Room_render(dungeon.currentRoom)
+
+    if dungeon.nextRoom then
+        Room_render(dungeon.nextRoom)
     end
 end

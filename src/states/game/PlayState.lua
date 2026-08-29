@@ -11,7 +11,18 @@
     cogden@cs50.harvard.edu
 ]]
 
-PlayState = Class{__includes = BaseState}
+PlayState = {}
+
+function PlayState_new()
+    local instance = {}
+    instance.enter = BaseState_enter
+    instance.exit = BaseState_exit
+    instance.update = PlayState_update
+    instance.render = PlayState_render
+    BaseState_init(instance)
+    PlayState_init(instance)
+    return instance
+end
 
 -- Debug flag to toggle mini-map display
 local renderMap = false
@@ -21,38 +32,34 @@ local renderMap = false
     Called when the play state is first created. Initializes the player with starting
     position and animations, generates the dungeon, and sets up the player's state machine.
 ]]
-function PlayState:init()
+function PlayState_init(state)
     -- Create the player entity at screen center
-    self.player = Player {
-        animations = ENTITY_DEFS['player'].animations,  -- Load player animations
-        walkSpeed = ENTITY_DEFS['player'].walkSpeed,    -- Load player speed
-        
-        -- Center player on screen
+    state.player = Player_new {
+        animations = ENTITY_DEFS['player'].animations,
+        walkSpeed = ENTITY_DEFS['player'].walkSpeed,
+
         x = VIRTUAL_WIDTH / 2 - 8,
         y = VIRTUAL_HEIGHT / 2 - 11,
-        
-        -- Player collision box dimensions
+
         width = 16,
         height = 22,
 
-        -- Player health (one heart = 2 health points, so 6 health = 3 hearts)
         health = 6,
 
-        -- Rendering offset for spaced character sprite (positioning adjustment)
         offsetY = 5
     }
 
     -- Procedurally generate a dungeon with 10 rooms
-    self.dungeon = DungeonMaker.generate(self.player, 10)
-    
+    state.dungeon = DungeonMaker_generate(state.player, 10)
+
     -- Set up player state machine with walk, idle, and sword swing states
-    self.player.stateMachine = StateMachine {
-        ['walk'] = function() return PlayerWalkState(self.player, self.dungeon) end,
-        ['idle'] = function() return PlayerIdleState(self.player) end,
-        ['swing-sword'] = function() return PlayerSwingSwordState(self.player, self.dungeon) end
+    state.player.stateMachine = StateMachine_new {
+        ['walk'] = function() return PlayerWalkState_new(state.player, state.dungeon) end,
+        ['idle'] = function() return PlayerIdleState_new(state.player) end,
+        ['swing-sword'] = function() return PlayerSwingSwordState_new(state.player, state.dungeon) end
     }
     -- Start player in idle state
-    self.player:changeState('idle')
+    Entity_changeState(state.player, 'idle')
 end
 
 --[[
@@ -60,7 +67,7 @@ end
     Updates the play state logic each frame. Handles quit requests, debug map toggle,
     and delegatesall gameplay updates to the dungeon system.
 ]]
-function PlayState:update(dt)
+function PlayState_update(state, dt)
     -- Allow player to quit at any time
     if love.keyboard.wasPressed('escape') then
         love.event.quit()
@@ -72,7 +79,7 @@ function PlayState:update(dt)
     end
 
     -- Update all dungeon logic (rooms, entities, collisions, etc.)
-    self.dungeon:update(dt)
+    Dungeon_update(state.dungeon, dt)
 end
 
 --[[
@@ -80,14 +87,14 @@ end
     Renders the gameplay screen including the dungeon, entities, player hearts (UI),
     and optional debug mini-map.
 ]]
-function PlayState:render()
+function PlayState_render(state)
     -- Render dungeon and all entities in their own graphics context
     love.graphics.push()
-    self.dungeon:render()
+    Dungeon_render(state.dungeon)
     love.graphics.pop()
 
     -- Draw player health as heart icons at the top of the screen
-    local healthLeft = self.player.health
+    local healthLeft = state.player.health
     local heartFrame = 1  -- Frame index for the heart graphic
 
     -- Display 3 heart containers (6 health total = 3 full hearts)
@@ -117,13 +124,13 @@ function PlayState:render()
         love.graphics.setColor(1, 1, 1, 0.5)
         
         -- Draw grid of rooms on mini-map
-        for y = 1, #self.dungeon.rooms do
-            for x = 1, #self.dungeon.rooms[y] do
+        for y = 1, #state.dungeon.rooms do
+            for x = 1, #state.dungeon.rooms[y] do
                 -- Only draw if this room exists
-                if self.dungeon.rooms[y][x] then
+                if state.dungeon.rooms[y][x] then
                     -- Highlight current room in red, others in green
-                    if self.dungeon.currentRoom.x == x and
-                       self.dungeon.currentRoom.y == y then
+                    if state.dungeon.currentRoom.x == x and
+                       state.dungeon.currentRoom.y == y then
                         love.graphics.setColor(1, 0, 0, 0.5)  -- Red for current room
                     else
                         love.graphics.setColor(0, 1, 0, 0.5)  -- Green for other rooms

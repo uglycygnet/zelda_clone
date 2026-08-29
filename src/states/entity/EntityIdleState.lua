@@ -12,7 +12,19 @@
     cogden@cs50.harvard.edu
 ]]
 
-EntityIdleState = Class{__includes = BaseState}
+EntityIdleState = {}
+
+function EntityIdleState_new(entity)
+    local instance = {}
+    instance.enter = BaseState_enter
+    instance.exit = BaseState_exit
+    instance.update = BaseState_update
+    instance.render = EntityIdleState_render
+    instance.processAI = EntityIdleState_processAI
+    BaseState_init(instance)
+    EntityIdleState_init(instance, entity)
+    return instance
+end
 
 --[[
     INIT(ENTITY)
@@ -20,15 +32,15 @@ EntityIdleState = Class{__includes = BaseState}
     Changes the entity's animation to the idle animation for its current direction.
     Sets up timers for AI waiting behavior.
 ]]
-function EntityIdleState:init(entity)
-    self.entity = entity
+function EntityIdleState_init(state, entity)
+    state.entity = entity
 
     -- Set the appropriate idle animation based on current direction
-    self.entity:changeAnimation('idle-' .. self.entity.direction)
+    Entity_changeAnimation(state.entity, 'idle-' .. state.entity.direction)
 
     -- Timers for AI behavior (how long to wait before changing state)
-    self.waitDuration = 0      -- Total wait time (set randomly)
-    self.waitTimer = 0         -- Time elapsed so far
+    state.waitDuration = 0
+    state.waitTimer = 0
 end
 
 --[[
@@ -37,17 +49,17 @@ end
     and after waiting, transitions to walk state. This is only called for enemies,
     not for the player.
 ]]
-function EntityIdleState:processAI(params, dt)
+function EntityIdleState_processAI(state, params, dt)
     -- Set a random wait duration (0-5 seconds) if not already set
-    if self.waitDuration == 0 then
-        self.waitDuration = math.random(5)
+    if state.waitDuration == 0 then
+        state.waitDuration = math.random(5)
     else
         -- Increment timer
-        self.waitTimer = self.waitTimer + dt
+        state.waitTimer = state.waitTimer + dt
 
         -- If we've waited long enough, switch to walking
-        if self.waitTimer > self.waitDuration then
-            self.entity:changeState('walk')
+        if state.waitTimer > state.waitDuration then
+            Entity_changeState(state.entity, 'walk')
         end
     end
 end
@@ -56,10 +68,10 @@ end
     RENDER()
     Renders the entity with its current idle animation.
 ]]
-function EntityIdleState:render()
-    local anim = self.entity.currentAnimation
-    love.graphics.draw(gTextures[anim.texture], gFrames[anim.texture][anim:getCurrentFrame()],
-        math.floor(self.entity.x - self.entity.offsetX), math.floor(self.entity.y - self.entity.offsetY))
+function EntityIdleState_render(state)
+    local anim = state.entity.currentAnimation
+    love.graphics.draw(gTextures[anim.texture], gFrames[anim.texture][Animation_getCurrentFrame(anim)],
+        math.floor(state.entity.x - state.entity.offsetX), math.floor(state.entity.y - state.entity.offsetY))
     
     -- Debug rendering code (commented out) - shows entity collision box
     -- love.graphics.setColor(255, 0, 255, 255)

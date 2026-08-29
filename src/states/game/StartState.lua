@@ -10,13 +10,23 @@
     cogden@cs50.harvard.edu
 ]]
 
-StartState = Class{__includes = BaseState}
+StartState = {}
+
+function StartState_new()
+    local instance = {}
+    instance.enter = BaseState_enter
+    instance.exit = BaseState_exit
+    instance.update = StartState_update
+    instance.render = StartState_render
+    BaseState_init(instance)
+    return instance
+end
 
 --[[
     UPDATE(DT)
     Handles input on the start screen: quit or begin the game.
 ]]
-function StartState:update(dt)
+function StartState_update(state, dt)
     -- Quit the game when Escape is pressed
     if love.keyboard.wasPressed('escape') then
         love.event.quit()
@@ -24,7 +34,7 @@ function StartState:update(dt)
 
     -- Start the game when Enter is pressed
     if love.keyboard.wasPressed('enter') or love.keyboard.wasPressed('return') then
-        gStateMachine:change('play')
+        StateMachine_change(gStateMachine, 'play')
     end
 end
 
@@ -32,7 +42,7 @@ end
     RENDER()
     Draws the start screen with background image and game title.
 ]]
-function StartState:render()
+function StartState_render(state)
     -- Draw scaled background image
     love.graphics.draw(gTextures['background'], 0, 0, 0, 
         VIRTUAL_WIDTH / gTextures['background']:getWidth(),

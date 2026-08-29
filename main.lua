@@ -45,13 +45,13 @@ function love.load()
     love.graphics.setFont(gFonts['small'])
 
     -- Initialize state machine with three main game states
-    gStateMachine = StateMachine {
-        ['start'] = function() return StartState() end,
-        ['play'] = function() return PlayState() end,
-        ['game-over'] = function() return GameOverState() end
+    gStateMachine = StateMachine_new {
+        ['start'] = function() return StartState_new() end,
+        ['play'] = function() return PlayState_new() end,
+        ['game-over'] = function() return GameOverState_new() end
     }
     -- Start the game in the start/menu state
-    gStateMachine:change('start')
+    StateMachine_change(gStateMachine, 'start')
 
     -- Start background music and set it to loop
     gSounds['music']:setLooping(true)
@@ -103,7 +103,7 @@ function love.update(dt)
     -- Only update game systems if not paused
     if not paused then
         Timer.update(dt)
-        gStateMachine:update(dt)
+        StateMachine_update(gStateMachine, dt)
     end
 
     -- Clear the previous frame's key presses
@@ -117,6 +117,6 @@ end
 ]]
 function love.draw()
     push.start()
-    gStateMachine:render()
+    StateMachine_render(gStateMachine)
     push.finish()
 end

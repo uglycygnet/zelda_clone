@@ -11,20 +11,31 @@
     cogden@cs50.harvard.edu
 ]]
 
-PlayerWalkState = Class{__includes = EntityWalkState}
+PlayerWalkState = {}
+
+function PlayerWalkState_new(player, dungeon)
+    local instance = {}
+    instance.enter = BaseState_enter
+    instance.exit = BaseState_exit
+    instance.update = PlayerWalkState_update
+    instance.render = EntityWalkState_render
+    instance.processAI = BaseState_update
+    EntityWalkState_init(instance, player, dungeon)
+    return instance
+end
 
 --[[
     INIT(PLAYER, DUNGEON)
     Initializes the player walk state with player and dungeon references.
     Sets rendering offsets for sprite positioning.
 ]]
-function PlayerWalkState:init(player, dungeon)
-    self.entity = player
-    self.dungeon = dungeon
+function PlayerWalkState_init(state, player, dungeon)
+    state.entity = player
+    state.dungeon = dungeon
 
     -- Rendering offset for spaced character sprite (negated in render function)
-    self.entity.offsetY = 5
-    self.entity.offsetX = 0
+    state.entity.offsetY = 5
+    state.entity.offsetX = 0
 end
 
 --[[
@@ -32,104 +43,67 @@ end
     Updates player movement based on keyboard input. Handles direction changes,
     animation updates, sword swinging, and doorway collision detection for room transitions.
 ]]
-function PlayerWalkState:update(dt)
+function PlayerWalkState_update(state, dt)
     -- Check for movement input and update direction/animation
     if love.keyboard.isDown('left') then
-        self.entity.direction = 'left'
-        self.entity:changeAnimation('walk-left')
+        state.entity.direction = 'left'
+        Entity_changeAnimation(state.entity, 'walk-left')
     elseif love.keyboard.isDown('right') then
-        self.entity.direction = 'right'
-        self.entity:changeAnimation('walk-right')
+        state.entity.direction = 'right'
+        Entity_changeAnimation(state.entity, 'walk-right')
     elseif love.keyboard.isDown('up') then
-        self.entity.direction = 'up'
-        self.entity:changeAnimation('walk-up')
+        state.entity.direction = 'up'
+        Entity_changeAnimation(state.entity, 'walk-up')
     elseif love.keyboard.isDown('down') then
-        self.entity.direction = 'down'
-        self.entity:changeAnimation('walk-down')
+        state.entity.direction = 'down'
+        Entity_changeAnimation(state.entity, 'walk-down')
     else
-        -- No movement input, return to idle state
-        self.entity:changeState('idle')
+        Entity_changeState(state.entity, 'idle')
     end
 
-    -- Check for sword swing input
     if love.keyboard.wasPressed('space') then
-        self.entity:changeState('swing-sword')
+        Entity_changeState(state.entity, 'swing-sword')
     end
 
-    -- Perform base entity movement and boundary collision detection
-    EntityWalkState.update(self, dt)
+    EntityWalkState_update(state, dt)
 
-    -- Check for doorway collisions when bumping into walls
-    -- This allows transitioning between rooms
-    if self.bumped then
-        if self.entity.direction == 'left' then
-            
-            -- Temporarily move into wall to check doorway collision
-            self.entity.x = self.entity.x - PLAYER_WALK_SPEED * dt
-            
-            -- Check all doorways in current room
-            for k, doorway in pairs(self.dungeon.currentRoom.doorways) do
-                if self.entity:collides(doorway) and doorway.open then
-                    -- Center player on doorway
-                    self.entity.y = doorway.y + 4
-                    -- Dispatch event to begin room transition
+    if state.bumped then
+        if state.entity.direction == 'left' then
+            state.entity.x = state.entity.x - PLAYER_WALK_SPEED * dt
+            for k, doorway in pairs(state.dungeon.currentRoom.doorways) do
+                if Entity_collides(state.entity, doorway) and doorway.open then
+                    state.entity.y = doorway.y + 4
                     Event.dispatch('shift-left')
                 end
             end
-
-            -- Restore position
-            self.entity.x = self.entity.x + PLAYER_WALK_SPEED * dt
-        elseif self.entity.direction == 'right' then
-            
-            -- Temporarily move into wall to check doorway collision
-            self.entity.x = self.entity.x + PLAYER_WALK_SPEED * dt
-            
-            -- Check all doorways in current room
-            for k, doorway in pairs(self.dungeon.currentRoom.doorways) do
-                if self.entity:collides(doorway) and doorway.open then
-                    -- Center player on doorway
-                    self.entity.y = doorway.y + 4
-                    -- Dispatch event to begin room transition
+            state.entity.x = state.entity.x + PLAYER_WALK_SPEED * dt
+        elseif state.entity.direction == 'right' then
+            state.entity.x = state.entity.x + PLAYER_WALK_SPEED * dt
+            for k, doorway in pairs(state.dungeon.currentRoom.doorways) do
+                if Entity_collides(state.entity, doorway) and doorway.open then
+                    state.entity.y = doorway.y + 4
                     Event.dispatch('shift-right')
                 end
             end
-
-            -- Restore position
-            self.entity.x = self.entity.x - PLAYER_WALK_SPEED * dt
-        elseif self.entity.direction == 'up' then
-            
-            -- Temporarily move into wall to check doorway collision
-            self.entity.y = self.entity.y - PLAYER_WALK_SPEED * dt
-            
-            -- Check all doorways in current room
-            for k, doorway in pairs(self.dungeon.currentRoom.doorways) do
-                if self.entity:collides(doorway) and doorway.open then
-                    -- Center player on doorway
-                    self.entity.x = doorway.x + 8
-                    -- Dispatch event to begin room transition
+            state.entity.x = state.entity.x - PLAYER_WALK_SPEED * dt
+        elseif state.entity.direction == 'up' then
+            state.entity.y = state.entity.y - PLAYER_WALK_SPEED * dt
+            for k, doorway in pairs(state.dungeon.currentRoom.doorways) do
+                if Entity_collides(state.entity, doorway) and doorway.open then
+                    state.entity.x = doorway.x + 8
                     Event.dispatch('shift-up')
                 end
             end
-
-            -- Restore position
-            self.entity.y = self.entity.y + PLAYER_WALK_SPEED * dt
+            state.entity.y = state.entity.y + PLAYER_WALK_SPEED * dt
         else
-            
-            -- Temporarily move into wall to check doorway collision
-            self.entity.y = self.entity.y + PLAYER_WALK_SPEED * dt
-            
-            -- Check all doorways in current room
-            for k, doorway in pairs(self.dungeon.currentRoom.doorways) do
-                if self.entity:collides(doorway) and doorway.open then
-                    -- Center player on doorway
-                    self.entity.x = doorway.x + 8
-                    -- Dispatch event to begin room transition
+            state.entity.y = state.entity.y + PLAYER_WALK_SPEED * dt
+            for k, doorway in pairs(state.dungeon.currentRoom.doorways) do
+                if Entity_collides(state.entity, doorway) and doorway.open then
+                    state.entity.x = doorway.x + 8
                     Event.dispatch('shift-down')
                 end
             end
-
-            -- Restore position
-            self.entity.y = self.entity.y - PLAYER_WALK_SPEED * dt
+            state.entity.y = state.entity.y - PLAYER_WALK_SPEED * dt
         end
     end
 end

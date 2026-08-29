@@ -8,28 +8,28 @@
     Each state must implement: init, enter, exit, update, render, and optionally processAI.
 ]]
 
-StateMachine = Class{}
+StateMachine = {}
 
---[[  
+function StateMachine_new(states)
+    local instance = {}
+    StateMachine_init(instance, states)
+    return instance
+end
+
+--[[
     INIT(STATES)
     Initializes the state machine with a table of available states.
-    States are stored as functions that return state instances (lazy instantiation).
-    An empty state is defined as a fallback with no-op methods.
 ]]
-function StateMachine:init(states)
-	-- Empty state with all required methods as no-ops
-	-- Used as initial state before any state is loaded
-	self.empty = {
-		render = function() end,
-		update = function() end,
-		processAI = function() end,
-		enter = function() end,
-		exit = function() end
-	}
-	-- Table of available states (key = state name, value = function that creates state)
-	self.states = states or {}
-	-- Currently active state
-	self.current = self.empty
+function StateMachine_init(stateMachine, states)
+    stateMachine.empty = {
+        render = function() end,
+        update = function() end,
+        processAI = function() end,
+        enter = function() end,
+        exit = function() end
+    }
+    stateMachine.states = states or {}
+    stateMachine.current = stateMachine.empty
 end
 
 --[[
@@ -38,11 +38,15 @@ end
     First calls exit() on the current state, then calls enter(enterParams) on the new state.
     Asserts that the requested state exists in the states table.
 ]]
-function StateMachine:change(stateName, enterParams)
-	assert(self.states[stateName]) -- state must exist!
-	self.current:exit()                       -- cleanup old state
-	self.current = self.states[stateName]()   -- instantiate new state
-	self.current:enter(enterParams)           -- initialize new state
+function StateMachine_change(stateMachine, stateName, enterParams)
+    assert(stateMachine.states[stateName])
+    if stateMachine.current and stateMachine.current.exit then
+        stateMachine.current.exit(stateMachine.current)
+    end
+    stateMachine.current = stateMachine.states[stateName]()
+    if stateMachine.current and stateMachine.current.enter then
+        stateMachine.current.enter(stateMachine.current, enterParams)
+    end
 end
 
 --[[
@@ -50,8 +54,8 @@ end
     Updates the current state with the given delta time.
     Called once per frame.
 ]]
-function StateMachine:update(dt)
-	self.current:update(dt)
+function StateMachine_update(stateMachine, dt)
+    stateMachine.current.update(stateMachine.current, dt)
 end
 
 --[[
@@ -59,17 +63,14 @@ end
     Renders the current state.
     Called once per frame after all updates.
 ]]
-function StateMachine:render()
-	self.current:render()
+function StateMachine_render(stateMachine)
+    stateMachine.current.render(stateMachine.current)
 end
 
 --[[
-	Used for states that can be controlled by the AI to influence update logic. By having this and
-	not just bundling the decision-making into :update, we allow ourselves to reuse states between
-	the player and agents in our game, rather than create a separate state for each (or at least
-	allow the player to use the base state and then call its own inherited version of that state to
-	save on code) See how PlayerWalkState calls EntityWalkState.update within :update for an example.
+    Used for states that can be controlled by the AI to influence update logic.
+    This keeps the interfaces plain and explicit instead of relying on method lookup.
 ]]
-function StateMachine:processAI(params, dt)
-	self.current:processAI(params, dt)
+function StateMachine_processAI(stateMachine, params, dt)
+    stateMachine.current.processAI(stateMachine.current, params, dt)
 end

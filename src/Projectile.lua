@@ -11,14 +11,20 @@
     cogden@cs50.harvard.edu
 ]]
 
-Projectile = Class{}
+Projectile = {}
+
+function Projectile_new()
+    local instance = {}
+    Projectile_init(instance)
+    return instance
+end
 
 --[[
     INIT()
     Initializes a projectile.
     TODO: Implement projectile-specific initialization (speed, direction, damage, etc.)
 ]]
-function Projectile:init()
+function Projectile_init(projectile)
 
 end
 
@@ -27,7 +33,7 @@ end
     Updates the projectile each frame.
     TODO: Implement projectile movement, collision detection, and lifecycle logic.
 ]]
-function Projectile:update(dt)
+function Projectile_update(projectile, dt)
 
 end
 
@@ -36,6 +42,6 @@ end
     Renders the projectile on screen.
     TODO: Implement projectile sprite rendering.
 ]]
-function Projectile:render()
+function Projectile_render(projectile)
 
 end
